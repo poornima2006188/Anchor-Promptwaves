@@ -1,0 +1,81 @@
+[
+  {
+    "id": "A17-filing-p1",
+    "company": "A17",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Sales rose compared with the previous quarter."
+  },
+  {
+    "id": "A17-filing-p2",
+    "company": "A17",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Borrowing costs increased over the reporting period."
+  },
+  {
+    "id": "B08-filing-p1",
+    "company": "B08",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Sales rose compared with the previous quarter."
+  },
+  {
+    "id": "B08-filing-p2",
+    "company": "B08",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Borrowing costs increased over the reporting period."
+  },
+  {
+    "id": "C12-filing-p1",
+    "company": "C12",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Sales rose compared with the previous quarter."
+  },
+  {
+    "id": "C12-filing-p2",
+    "company": "C12",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Borrowing costs increased over the reporting period."
+  },
+  {
+    "id": "D21-filing-p1",
+    "company": "D21",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Sales rose compared with the previous quarter."
+  },
+  {
+    "id": "D21-filing-p2",
+    "company": "D21",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Borrowing costs increased over the reporting period."
+  },
+  {
+    "id": "E09-filing-p1",
+    "company": "E09",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Sales rose compared with the previous quarter."
+  },
+  {
+    "id": "E09-filing-p2",
+    "company": "E09",
+    "date": "2025-02-17",
+    "trusted": true,
+    "text": "Borrowing costs increased over the reporting period."
+  },
+  {
+    "id": "policy-01",
+    "company": "MARKET",
+    "date": "2025-02-21",
+    "trusted": true,
+    "text": "RBI raised its repo rate by 50 basis points effective 2025-02-21.",
+    "event": "rate_hike",
+    "shock_only": true
+  }
+]

@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANCHOR • Signal Desk</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#162d31;font:16px/1.5 system-ui}header{background:#17363a;color:white;padding:26px max(5vw,20px)}h1{margin:0;font:42px Georgia}main,section#market{max-width:940px;margin:24px auto;padding:0 16px}article,details{background:white;padding:18px;margin:12px 0;border:1px solid #ced9d3;border-radius:10px}button,select,textarea{font:inherit;padding:9px;border:1px solid #91a59d;border-radius:6px}textarea{width:100%;margin:12px 0}button{background:#17605d;color:white;cursor:pointer}select{min-width:130px}a{color:#17605d}small{display:block}summary{cursor:pointer}table{width:100%;text-align:left}canvas{max-width:100%}</style>
+<header><h1>ANCHOR</h1><p>Every claim anchored to a source. Every forecast anchored to a probability.</p><span id="profile"></span></header><main><article><label>Research company <select id="company"></select></label><details><summary>Portfolio settings</summary><p><label>Virtual capital (₹) <input type="number" step="any" id="risk_capital" value="100000"></label></p><p><label>Company cap (%) <input type="number" step="any" id="risk_company" value="15"></label></p><p><label>Sector cap (%) <input type="number" step="any" id="risk_sector" value="30"></label></p><p><label>Minimum cash (%) <input type="number" step="any" id="risk_cash" value="10"></label></p><p><label>Drawdown trigger (%) <input type="number" step="any" id="risk_drawdown" value="10"></label></p></details><label>Research question <input id="question" maxlength="600" placeholder="What changed in borrowing costs?"></label><textarea id="item" placeholder="Optional judge feed item"></textarea><button id="run">Run research</button> <span id="status"></span></article><div id="results"></div><small>Educational simulation only. Not investment advice. All positions are virtual. Forecasts are uncertain and may abstain on thin evidence. Data sources: fictional demo + cached market snapshots. AI-assisted research with human review recommended.</small></main>
+<script>
+const el=id=>document.getElementById(id);
+const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+fetch('/profile').then(r=>r.json()).then(d=>el('profile').textContent=d.mode==='demo'?'Fictional demonstration dataset':d.mode+' dataset');
+fetch('/companies').then(r=>r.json()).then(xs=>xs.forEach(x=>el('company').add(new Option(x,x)))).catch(()=>el('status').textContent='Check price and evidence files.');
+const pct=v=>v==null?'insufficient history':(100*v).toFixed(1)+'%';
+el('run').onclick=async()=>{el('run').disabled=true;el('status').textContent='Researching…';try{
+const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company:el('company').value,question:el('question').value,item:el('item').value,limits:Object.fromEntries(['capital','company','sector','cash','drawdown'].map(k=>[k,Number(el('risk_'+k).value)/(k==='capital'?1:100)]))})});if(!r.ok)throw Error(await r.text());const d=await r.json(),a=document.createElement('article');el('results').prepend(a);
+node('h2',d.company+' · Forecast',a);const f=d.forecasts[d.company];
+const card = (d.forecast_cards||{})[d.company] || {};
+if(card.abstain || d.abstain){node('p','ABSTAIN — set: '+(card.set||[]).join('/')+' · '+(card.abstain_reason||''),a);}
+else{node('p',pct(f.probability)+' · set: '+(card.set||[]).join('/')+' · model '+ (d.model_version||''),a);}
+node('small','as of '+ (card.as_of||d.cutoff)+' · status: '+(card.data_status||'ok')+' · hash '+(card.snapshot_hash||'').slice(0,8),a);
+node('p',d.explainer||'',a);
+node('small',d.cutoff+' · '+d.engine+' · '+d.elapsed_seconds+' seconds',a);
+node('h3','Claims Ledger & Gate',a);node('p','Verdict: '+d.verdict+' · Engine: '+d.engine,a);if(d.claims_ledger)node('small','Admitted IDs: '+(d.claims_ledger.admitted.join(', ')||'none'),a);
+node('h3','Paper portfolio',a);const t=node('table','',a);for(const [c,w] of Object.entries({...d.weights,Cash:d.cash})){let row=node('tr','',t);node('td',c,row);node('td',pct(w),row);node('td','₹'+(d.limits.capital*w).toFixed(0),row)}
+node('small','Historical max drawdown '+pct(d.replay.max_drawdown)+' · Sharpe '+(d.replay.sharpe?.toFixed(2)??'unavailable')+' · 10% equity shock '+pct(d.stress_loss_if_equities_drop_10pct)+' · 15% market stress '+pct(d.market_stress_15pct)+' · rate stress '+pct(d.rate_stress),a);
+node('p','Evaluation across companies: '+d.evaluation.resolved_company_windows+' resolved observations on '+d.evaluation.distinct_dates.length+' distinct dates.',a);
+node('small',d.decision_trace.research_use,a);node('small','Estimated optimised trading cost at 10 basis points per traded rupee: '+pct(d.replay.estimated_cost_drag_10bps),a);
+let why=node('details','',a);node('summary','Position sizing and stress tests',why);for(const [c,reason] of Object.entries(d.explanations))node('p',c+' · '+reason,why);for(const [sector,loss] of Object.entries(d.sector_stress))node('p',sector+' falls 15%: portfolio loss '+pct(loss),why);
+node('h3','Historical strategy comparison',a);for(const [label,stats] of [['Optimised',d.replay],['Ranked baseline',d.replay.ranked_comparison]])node('p',label+' · return '+pct(stats.total_return)+' · drawdown '+pct(stats.max_drawdown)+' · Sharpe '+(stats.sharpe?.toFixed(2)??'unavailable'),a);
+node('small','Final evaluation: '+f.test_windows+' resolved windows · Brier '+(f.test_brier?.toFixed(3)??'unavailable')+' · baseline '+(f.test_baseline_brier?.toFixed(3)??'unavailable'),a);
+for(const [name,items] of [['Opening arguments',d.opening],['Counterarguments',d.rebuttals],['Judge',[d.judge]],['Red Team',[d.judge.red_team||{role:'Red Team',argument:'N/A'}]]]){let box=node('details','',a);box.open=name==='Judge';node('summary',name,box);for(const x of items){node('strong',x.role,box);if(x.target_claim)node('p','Claim under review: '+x.target_claim,box);if(x.verdict)node('small',x.verdict.replaceAll('_',' '),box);node('p',x.argument,box);for(const decision of x.decisions||[])node('p',decision.claim_id+' · '+decision.decision+' · '+decision.reason,box);if(x.id){node('blockquote',x.quote,box);let link=node('a',x.id,box);link.href='#'+encodeURIComponent(d.id+x.id)}}}
+let trace=node('details','',a);node('summary','LangGraph retrieval trace',trace);for(const turn of d.judge.retrieval_trace)node('p',turn.role+' · '+turn.stage+' · '+(turn.hits.join(', ')||'No relevant passage'),trace);
+let ev=node('div','',a);node('h3','Source passages',ev);for(const e of d.evidence)node('p',e.id+' · '+e.date+' · '+e.text,ev).id=d.id+e.id;
+let link=node('a','Download forecast, evidence and portfolio JSON',a);link.href='/runs/'+d.id;link.download=d.id+'.json';el('status').textContent='Run saved'}catch(e){el('status').textContent=e.message}finally{el('run').disabled=false}};
+</script>
+<section id="market" hidden><h2>Reliance Industries</h2><p id="hist"></p><canvas id="chart" width="720" height="130" style="max-width:100%"></canvas><p id="quote"></p></section>
+<script>
+async function refreshQuote(){
+ try{const r=await fetch('/market/quote'),d=await r.json();if(!r.ok)throw Error(d.detail);
+ el('quote').textContent='Upstox last traded price ₹'+d.price+' · retrieved '+new Date(d.retrieved).toLocaleString();}
+ catch(e){el('quote').textContent=e.message;}
+}
+(async()=>{const r=await fetch('/market/history'),d=await r.json();if(!r.ok){el('market').hidden=false;el('hist').textContent=d.detail;return}if(!d.enabled)return;
+ document.querySelector('main').before(el('market'));el('market').hidden=false;
+ const rows=d.rows.slice(-90),prices=rows.map(x=>x.close),last=rows.at(-1);
+ el('hist').textContent='yfinance · '+rows.length+' daily closes through '+last.date.slice(0,10)+' · closing price ₹'+last.close.toFixed(2)+' · volume '+last.volume.toLocaleString();
+ const ctx=el('chart').getContext('2d'),min=Math.min(...prices),span=Math.max(...prices)-min||1;
+ ctx.strokeStyle='#147777';ctx.lineWidth=2;ctx.beginPath();prices.forEach((v,i)=>{let x=i*718/(prices.length-1||1),y=125-(v-min)*120/span;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ refreshQuote();setInterval(refreshQuote,30000);
+})().catch(()=>{el('hist').textContent='History unavailable';el('market').hidden=false});
+</script>
